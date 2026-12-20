@@ -25,3 +25,9 @@ The mod builds against [OpenZT v0.1.2](https://github.com/openzt1/openzt/tree/v0
 ## Downloads
 
 Get the Windows setup from [Releases](https://github.com/Guruganeshkannan/ZooTycoonCoop/releases). See the [player guide](PLAYER-GUIDE.md) for installation, LAN hosting, relay setup, and rollback.
+
+To build the standalone setup after building the three binaries in dist, run this from the repository root.
+
+```powershell
+python -m PyInstaller --onefile --windowed --name ZooTycoonCoop-v0.1-Setup --add-data 'dist/res-openzt.dll;.' --add-data 'dist/langcoop.dll;.' --add-data 'dist/ZooRelay.exe;.' Coop/engine/setup.py
+```
