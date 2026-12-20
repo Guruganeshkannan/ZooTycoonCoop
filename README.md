@@ -21,3 +21,7 @@ With the game closed, copy `dist/res-openzt.dll`, `dist/langcoop.dll`, `dist/dlu
 The relay is intended for trusted networks. LAN hosting, save transfer, chat, guest path placement, and camera movement have been exercised in the original game with a local test peer. Full two-PC gameplay and complete simulation parity are still being tested.
 
 The mod builds against [OpenZT v0.1.2](https://github.com/openzt1/openzt/tree/v0.1.2). Zoo Tycoon and its assets belong to their respective owners. This repository contains mod source and build scripts. Generated game layouts, game files, saves, and binaries are excluded.
+
+## Downloads
+
+Get the Windows setup from [Releases](https://github.com/Guruganeshkannan/ZooTycoonCoop/releases). See the [player guide](PLAYER-GUIDE.md) for installation, LAN hosting, relay setup, and rollback.

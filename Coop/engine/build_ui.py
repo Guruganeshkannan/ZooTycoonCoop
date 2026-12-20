@@ -4,13 +4,6 @@ import argparse
 import re
 from io import BytesIO
 from PIL import Image, ImageDraw
-parser = argparse.ArgumentParser()
-parser.add_argument("game", type=Path, help="Installed Zoo Tycoon Complete Collection directory")
-parser.add_argument("out", type=Path, help="Output directory")
-args = parser.parse_args()
-out = args.out
-(out / "dlupdate").mkdir(parents=True, exist_ok=True)
-
 def startup_layout(original):
     layout = original.decode("ascii").replace(chr(13), "")
     template = layout.split("[Exit]")[1].split("[Version_Label]")[0].strip()
@@ -108,26 +101,35 @@ def chat_icon():
     return data.getvalue()
 
 def crlf(val):return val.strip().replace('\n','\r\n').encode('ascii')+b'\r\n'
-with ZipFile(args.game/'ZUPDATE1/ui4.ztd') as z,ZipFile(out/'dlupdate/coopmenu.ztd','w',compression=ZIP_DEFLATED) as dest:
-    dest.writestr('ui/startup.lyt',startup_layout(z.read('ui/startup.lyt')))
-    src=z.read('ui/gamescrn.lyt')
-    src+=b'\r\n[CoopRoom]\r\ntype=UILayout\r\nlayout=ui/coop.lyt\r\nstate=1\r\n'
-    src+=b'\r\n'+crlf(control(29520,'right',4,210,'UIButton','state=2049\ntextid=29481').replace('layer=3','layer=6'))
-    src+=b'\r\n'+crlf(control(29521,'right',30,150,'UIButton','state=2049\nanimation=ui/gameopts/textbck/textbck').replace('layer=3','layer=6'))
-    src+=b'\r\n'+crlf('''
-[CoopChatIcon]
-type=UIImage
-id=29522
-anchor=29521
-x=4
-y=0
-dx=28
-dy=24
-normal=ui/coop-chat.tga
-transparent=1
-layer=7
-state=1
-''')
-    dest.writestr('ui/coop-chat.tga',chat_icon())
-    dest.writestr('ui/gamescrn.lyt',src)
-    dest.writestr('ui/coop.lyt',crlf(panel))
+def build_layout(game, out):
+    (out / "dlupdate").mkdir(parents=True, exist_ok=True)
+    with ZipFile(game/'ZUPDATE1/ui4.ztd') as z,ZipFile(out/'dlupdate/coopmenu.ztd','w',compression=ZIP_DEFLATED) as dest:
+        dest.writestr('ui/startup.lyt',startup_layout(z.read('ui/startup.lyt')))
+        src=z.read('ui/gamescrn.lyt')
+        src+=b'\r\n[CoopRoom]\r\ntype=UILayout\r\nlayout=ui/coop.lyt\r\nstate=1\r\n'
+        src+=b'\r\n'+crlf(control(29520,'right',4,210,'UIButton','state=2049\ntextid=29481').replace('layer=3','layer=6'))
+        src+=b'\r\n'+crlf(control(29521,'right',30,150,'UIButton','state=2049\nanimation=ui/gameopts/textbck/textbck').replace('layer=3','layer=6'))
+        src+=b'\r\n'+crlf('''
+    [CoopChatIcon]
+    type=UIImage
+    id=29522
+    anchor=29521
+    x=4
+    y=0
+    dx=28
+    dy=24
+    normal=ui/coop-chat.tga
+    transparent=1
+    layer=7
+    state=1
+    ''')
+        dest.writestr('ui/coop-chat.tga',chat_icon())
+        dest.writestr('ui/gamescrn.lyt',src)
+        dest.writestr('ui/coop.lyt',crlf(panel))
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("game", type=Path)
+    parser.add_argument("out", type=Path)
+    args = parser.parse_args()
+    build_layout(args.game, args.out)
