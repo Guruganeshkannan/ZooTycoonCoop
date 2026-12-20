@@ -1,0 +1,9 @@
+#include <windows.h>
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+STRINGTABLE
+BEGIN
+29481 "Create Session"
+29482 "Join Session"
+29483 "Create a multiplayer session for this zoo."
+29484 "Join a multiplayer session."
+END

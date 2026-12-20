@@ -1,0 +1,14 @@
+/dist/
+/build/
+__pycache__/
+*.pyc
+*.exe
+*.dll
+*.pdb
+*.res
+*.zoo
+*.ztd
+*.zip
+*.log
+*.spec
+.env
