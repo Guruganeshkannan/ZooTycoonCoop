@@ -36,3 +36,13 @@ Close the game. Setup stores replaced files in a timestamped `CoopBackup-*` fold
 v0.1 is experimental. The original game was tested with a local guest for save transfer, chat, remote path placement, and camera movement. Simultaneous construction on two physical PCs and full simulation parity still need verification. Keep a separate copy of important saves.
 
 The setup includes a modified build of [OpenZT v0.1.2](https://github.com/openzt1/openzt/tree/v0.1.2), upstream license MIT OR Apache-2.0. The mod's source is available in this repository. Setup uses the player's installed game resources to generate the menu.
+
+## Changes since v0.1
+
+The current source processes incoming updates at 25 ms intervals when the game loop allows. Guest edits that cross a map refresh can be reapplied to the new map. The latest remote placement also uses the in-game object highlight when no mouse highlight is active. The highlight still needs a live visual test.
+
+Local smoke tests on a 233 × 233 map accepted 144 path placements and retained them after refresh and reconnect. Wi-Fi latency and two-PC performance can differ. During a live session, some fence sections arrived before a conflict and disconnect. Changes made while disconnected do not replay. Wait until both games show Connected before continuing. If one fence section consistently fails while connected, include its type and the tile in a bug report.
+
+### Optional sandbox budget
+
+On the host, create an empty file named `Coop-Unlimited-233x233.txt` beside `zoo.exe` and restart the game. On 233 × 233 maps, cash below $1 million refills to $10 million. Remove the file and restart to disable future refills. Existing save balances are preserved.

@@ -103,7 +103,9 @@ pub mod game {
             if let Ok(mut room) = slot.try_borrow_mut()
                 && room.joined
             {
-                if room.terrain.is_some_and(|old| old != terrain_signature()) {
+                let signature = terrain_signature();
+                if room.terrain.is_some_and(|old| old != signature) {
+                    room.terrain = Some(signature);
                     if room.host {
                         room.need_map = true;
                         room.loaded = Some(Instant::now())
@@ -199,7 +201,7 @@ fn tick() {
         if prev.is_none() {
             record("game loop ready");
         }
-        n.set(Some(now + Duration::from_millis(100)));
+        n.set(Some(now + Duration::from_millis(25)));
         false
     }) {
         return;
@@ -242,6 +244,7 @@ use std::{
 };
 use ui::{edge, show, shown, text, write};
 thread_local! {static ROOM:RefCell<Room>=RefCell::new(Room::default());}
+static LARGE_ZOO_UNLIMITED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 static REPLAY: AtomicBool = AtomicBool::new(false);
 fn active() -> bool {
     !shown(7100) && word(0x638040) != 0 && word(0x638068) != 0 && !objects(128).is_empty()
@@ -287,6 +290,7 @@ struct Room {
     chat_history: std::collections::VecDeque<String>,
     last_build: String,
     build_tile: Option<(u32, u32)>,
+    build_marker: Option<(u32, u32, u32)>,
     selecting: bool,
     files: Vec<std::path::PathBuf>,
     page: usize,
@@ -493,6 +497,7 @@ impl Room {
         self.chat_history.clear();
         self.last_build.clear();
         self.build_tile = None;
+        self.build_marker = None;
         show(29517, false);
         self.status(msg);
         if shown(29500) {
@@ -617,6 +622,7 @@ impl Room {
                 self.elapsed.clear();
                 self.epoch = u32::from_le_bytes(p[1..5].try_into().unwrap());
                 self.build_tile = None;
+                self.build_marker = None;
                 self.last_build.clear();
                 show(29517, false);
                 show(29500, false);
@@ -673,7 +679,13 @@ impl Room {
                     .chunks_exact(4)
                     .map(|v| u32::from_le_bytes(v.try_into().unwrap()))
                     .collect();
-                if fields[0] != self.epoch {
+                // TCP orders guest edits before the guest's acknowledgement.
+                // An edit from the immediately preceding map can therefore be
+                // applied once and sent back on the new map's epoch.
+                let crossed_refresh = self.host
+                    && self.awaiting_ack.is_some()
+                    && fields[0].wrapping_add(1) == self.epoch;
+                if fields[0] != self.epoch && !crossed_refresh {
                     if self.host {
                         self.send(vec![b'X']);
                     }
@@ -686,6 +698,11 @@ impl Room {
                     demolish(&fields[1..])
                 };
                 if success {
+                    if crossed_refresh {
+                        let mut replay = p.to_vec();
+                        replay[1..5].copy_from_slice(&self.epoch.to_le_bytes());
+                        self.send(replay);
+                    }
                     self.count += 1;
                     let action = if p[0] == b'P' {
                         "built at"
@@ -693,6 +710,10 @@ impl Room {
                         "removed from"
                     };
                     self.build_tile = Some((fields[3] / 64, fields[4] / 64));
+                    self.build_marker = (p[0] == b'P').then_some((fields[1], fields[3], fields[4]));
+                    if let Some((class, x, y)) = self.build_marker {
+                        highlight_remote_build(class, x, y);
+                    }
                     if shown(29500) {
                         show(29517, true);
                     }
@@ -726,7 +747,27 @@ impl Room {
             _ => {}
         }
     }
+    fn replenish_large_zoo_budget(&self) {
+        if (self.net.is_some() && !self.host) || shown(7100) {
+            return;
+        }
+        let world = word(0x638040);
+        let manager = word(0x638048);
+        if world == 0 || manager == 0 || word(world + 52) != 233 || word(world + 56) != 233 {
+            return;
+        }
+        if !LARGE_ZOO_UNLIMITED.get_or_init(|| dir().join("Coop-Unlimited-233x233.txt").is_file()) {
+            return;
+        }
+        let budget = cash();
+        if budget.is_finite() && budget < 1_000_000.0 {
+            unsafe {
+                *((manager + 12) as *mut f32) = 10_000_000.0;
+            }
+        }
+    }
     fn tick(&mut self) {
+        self.replenish_large_zoo_budget();
         if ui::element(29500) == 0 {
             return;
         }
@@ -790,6 +831,9 @@ impl Room {
                         openzt_detour::generated::ztmapview::SET_VIEW_CENTER.original()(
                             view, x as i32, y,
                         );
+                    }
+                    if let Some((class, x, y)) = self.build_marker {
+                        highlight_remote_build(class, x, y);
                     }
                     show(29500, false);
                 }
@@ -1263,4 +1307,27 @@ fn stage_save(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
     file.sync_all()?;
     drop(file);
     fs::rename(temp, path)
+}
+
+// Find the current entity on demand so a deletion or reload cannot leave us
+// with a stored pointer into the old zoo.
+fn highlight_remote_build(class: u32, x: u32, y: u32) {
+    let view = word(0x638068);
+    if view == 0 || word(view) != 0x631ccc {
+        return;
+    }
+    let entity = objects(128).into_iter().rev().find(|&e| {
+        let kind = word(e + 296);
+        kind != 0 && word(kind) == class && word(e + 276) == x && word(e + 280) == y
+    });
+    if let Some(entity) = entity {
+        // Leave the current mouse highlight in place while the player builds.
+        if word(view + 0x434) == 0 {
+            unsafe {
+                openzt_detour::generated::ztmapview::SET_HIGHLIGHTED_ENTITY.original()(
+                    view, entity,
+                );
+            }
+        }
+    }
 }
