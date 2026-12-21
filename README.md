@@ -2,6 +2,18 @@
 
 An experimental two-player mod for Zoo Tycoon Complete Collection on Windows. Create or join a LAN session in the original game, share a zoo, exchange chat messages, and jump to the other player's latest build location. The optional relay can be started from the session menu.
 
+## Play the v0.1 prerelease
+
+[Download Windows Setup](https://github.com/Guruganeshkannan/ZooTycoonCoop/releases/tag/v0.1) · [Player guide](PLAYER-GUIDE.md) · [Report a bug](https://github.com/Guruganeshkannan/ZooTycoonCoop/issues/new/choose)
+
+1. Close Zoo Tycoon on both PCs and run the same setup on each.
+2. Select your existing **Zoo Tycoon Complete Collection** folder.
+3. Start the game. On the same network, one player chooses **Create Session** and the other chooses **Join Session**.
+
+The optional relay forwards traffic. The host's game runs the zoo and must stay open. Save transfer, guest path placement, chat, and camera movement passed local tests. Live two-PC play has shown fence sync and connection issues. Back up important saves before testing.
+
+The download is the tagged v0.1 build. The build-sync and highlight changes on the main branch are development updates.
+
 ## Build
 
 Use a 32-bit MSVC developer PowerShell with Rust, Git, Python 3.11 or later, and the Windows SDK. Use matching legally obtained installations on both PCs. The layout generator reads resources from your installed game.
@@ -22,9 +34,7 @@ The relay is intended for trusted networks. LAN hosting, save transfer, chat, gu
 
 The mod builds against [OpenZT v0.1.2](https://github.com/openzt1/openzt/tree/v0.1.2). Zoo Tycoon and its assets belong to their respective owners. This repository contains mod source and build scripts. Generated game layouts, game files, saves, and binaries are excluded.
 
-## Downloads
-
-Get the Windows setup from [Releases](https://github.com/Guruganeshkannan/ZooTycoonCoop/releases). See the [player guide](PLAYER-GUIDE.md) for installation, LAN hosting, relay setup, and rollback.
+## Package the installer
 
 To build the standalone setup after building the three binaries in dist, run this from the repository root.
 
