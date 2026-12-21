@@ -2,9 +2,9 @@
 
 An experimental two-player mod for Zoo Tycoon Complete Collection on Windows. Create or join a LAN session in the original game, share a zoo, exchange chat messages, and jump to the other player's latest build location. The optional relay can be started from the session menu.
 
-## Play the v0.1 prerelease
+## Play the v0.2 prerelease
 
-[Download Windows Setup](https://github.com/Guruganeshkannan/ZooTycoonCoop/releases/tag/v0.1) · [Player guide](PLAYER-GUIDE.md) · [Report a bug](https://github.com/Guruganeshkannan/ZooTycoonCoop/issues/new/choose)
+[Download Windows Setup](https://github.com/Guruganeshkannan/ZooTycoonCoop/releases/tag/v0.2) · [Player guide](PLAYER-GUIDE.md) · [Report a bug](https://github.com/Guruganeshkannan/ZooTycoonCoop/issues/new/choose)
 
 1. Close Zoo Tycoon on both PCs and run the same setup on each.
 2. Select your existing **Zoo Tycoon Complete Collection** folder.
@@ -12,7 +12,7 @@ An experimental two-player mod for Zoo Tycoon Complete Collection on Windows. Cr
 
 The optional relay forwards traffic. The host's game runs the zoo and must stay open. Save transfer, guest path placement, chat, and camera movement passed local tests. Live two-PC play has shown fence sync and connection issues. Back up important saves before testing.
 
-The download is the tagged v0.1 build. The build-sync and highlight changes on the main branch are development updates.
+Both players need v0.2. It adds faster build updates, remote build highlighting, and single-edge fence correction. The new fence correction still needs a live two-PC test.
 
 ## Build
 
@@ -39,5 +39,5 @@ The mod builds against [OpenZT v0.1.2](https://github.com/openzt1/openzt/tree/v0
 To build the standalone setup after building the three binaries in dist, run this from the repository root.
 
 ```powershell
-python -m PyInstaller --onefile --windowed --name ZooTycoonCoop-v0.1-Setup --add-data 'dist/res-openzt.dll;.' --add-data 'dist/langcoop.dll;.' --add-data 'dist/ZooRelay.exe;.' Coop/engine/setup.py
+python -m PyInstaller --onefile --windowed --name ZooTycoonCoop-v0.2-Setup --add-data 'dist/res-openzt.dll;.' --add-data 'dist/langcoop.dll;.' --add-data 'dist/ZooRelay.exe;.' Coop/engine/setup.py
 ```

@@ -70,7 +70,7 @@ def main():
     root.withdraw()
     payload = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
     while True:
-        folder = filedialog.askdirectory(title="Zoo Tycoon Co-op v0.1 — Select game folder", parent=root)
+        folder = filedialog.askdirectory(title="Zoo Tycoon Co-op v0.2 — Select game folder", parent=root)
         if not folder:
             break
         try:
@@ -79,7 +79,7 @@ def main():
             messagebox.showerror("Zoo Tycoon Co-op setup", str(error), parent=root)
             continue
         detail = f"\n\nPrevious files are backed up in {backup}." if backup else ""
-        messagebox.showinfo("Zoo Tycoon Co-op v0.1", "Setup complete. Open Zoo Tycoon and choose Create Session or Join Session." + detail, parent=root)
+        messagebox.showinfo("Zoo Tycoon Co-op v0.2", "Setup complete. Open Zoo Tycoon and choose Create Session or Join Session." + detail, parent=root)
         break
     root.destroy()
 

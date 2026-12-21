@@ -728,11 +728,49 @@ impl Room {
                     }
                     self.status(&self.last_build.clone());
                 } else {
+                    record(&format!(
+                        "Rejected remote {} at tile {}, {} (class {:#x})",
+                        if p[0] == b'P' {
+                            "placement"
+                        } else {
+                            "demolition"
+                        },
+                        fields[3] / 64,
+                        fields[4] / 64,
+                        fields[1]
+                    ));
+                    if self.host && p[0] == b'P' && fields[1] == 0x63034c {
+                        let mut correction = p.to_vec();
+                        correction[0] = b'F';
+                        correction[1..5].copy_from_slice(&self.epoch.to_le_bytes());
+                        let host_fence = fence_at_edge(fields[3], fields[4], fields[6]);
+                        let authoritative_kind = host_fence.map_or(0, |e| kind_hash(word(e + 296)));
+                        let authoritative_height = host_fence.map_or(0, |e| word(e + 284));
+                        correction.extend(authoritative_kind.to_le_bytes());
+                        correction.extend(authoritative_height.to_le_bytes());
+                        self.status("Correcting one fence edge");
+                        self.send(correction);
+                        return;
+                    }
                     self.status("Conflict   /   Refresh");
                     if self.host {
                         self.need_map = true
                     } else {
                         self.send(vec![b'R'])
+                    }
+                }
+            }
+            b'F' if !self.host && self.ready && active() && p.len() == 45 => {
+                let fields: Vec<u32> = p[1..]
+                    .chunks_exact(4)
+                    .map(|v| u32::from_le_bytes(v.try_into().unwrap()))
+                    .collect();
+                if fields[0] == self.epoch {
+                    if reconcile_fence(&fields[1..]) {
+                        self.status("Fence edge corrected");
+                    } else {
+                        self.status("Fence correction needs a zoo refresh");
+                        self.send(vec![b'R']);
                     }
                 }
             }
@@ -1051,7 +1089,7 @@ fn place(f: &[u32]) -> bool {
         return false;
     };
     if matches!(class, 0x63049c | 0x6307e4 | 0x63034c | 0x6303f4)
-        && objects(128).into_iter().any(|e| {
+        && let Some(existing) = objects(128).into_iter().find(|&e| {
             word(e + 276) == pos[0]
                 && word(e + 280) == pos[1]
                 && word(e + 296) != 0
@@ -1059,6 +1097,15 @@ fn place(f: &[u32]) -> bool {
                 && (class != 0x63034c || word(e + 300) == rotation)
         })
     {
+        if class == 0x63034c && word(existing + 296) == kind && word(existing + 284) == pos[2] {
+            // The same fence edge is already present. Do not place it or pay again.
+            return true;
+        }
+        record(&format!(
+            "Placement blocked by another object at tile {}, {}",
+            pos[0] / 64,
+            pos[1] / 64
+        ));
         return false;
     }
     REPLAY.store(true, Ordering::Relaxed);
@@ -1330,4 +1377,53 @@ fn highlight_remote_build(class: u32, x: u32, y: u32) {
             }
         }
     }
+}
+
+fn fence_at_edge(x: u32, y: u32, rotation: u32) -> Option<u32> {
+    objects(128).into_iter().find(|&entity| {
+        let kind = word(entity + 296);
+        kind != 0
+            && word(kind) == 0x63034c
+            && word(entity + 276) == x
+            && word(entity + 280) == y
+            && word(entity + 300) == rotation
+    })
+}
+
+fn reconcile_fence(fields: &[u32]) -> bool {
+    let [
+        class,
+        requested,
+        x,
+        y,
+        _,
+        rotation,
+        _,
+        _,
+        authoritative,
+        height,
+    ] = *fields
+    else {
+        return false;
+    };
+    if class != 0x63034c || rotation > 7 {
+        return false;
+    }
+    if let Some(entity) = fence_at_edge(x, y, rotation) {
+        let current = kind_hash(word(entity + 296));
+        if authoritative != 0 && current == authoritative && word(entity + 284) == height {
+            return true;
+        }
+        // Preserve a newer local action. Fall back to the host map when the
+        // fence has changed again since the rejected placement.
+        if current != requested {
+            return false;
+        }
+        if !demolish(&[class, requested, x, y, rotation, 0, 1, 1, 0])
+            || fence_at_edge(x, y, rotation).is_some()
+        {
+            return false;
+        }
+    }
+    authoritative == 0 || place(&[class, authoritative, x, y, height, rotation, 0, 0])
 }

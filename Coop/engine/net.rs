@@ -61,7 +61,7 @@ impl Link {
         let done = stop.clone();
         thread::spawn(move || {
             let run = || -> io::Result<()> {
-                let token = format!("ZTC4 {}", code);
+                let token = format!("ZTC5 {}", code);
                 let mut stream = if host && !relay {
                     let listener = TcpListener::bind(addr)?;
                     listener.set_nonblocking(true)?;
@@ -74,7 +74,7 @@ impl Link {
                             Ok((mut s, _)) => {
                                 setup(&s)?;
                                 if recv(&mut s, 64).is_ok_and(|p| p == token.as_bytes()) {
-                                    send(&mut s, b"ZTC4 OK")?;
+                                    send(&mut s, b"ZTC5 OK")?;
                                     break s;
                                 }
                             }
@@ -138,10 +138,10 @@ impl Link {
                         if recv(&mut s, 64)? != token.as_bytes() {
                             return Err(io::ErrorKind::PermissionDenied.into());
                         }
-                        send(&mut s, b"ZTC4 OK")?;
+                        send(&mut s, b"ZTC5 OK")?;
                     } else {
                         send(&mut s, token.as_bytes())?;
-                        if recv(&mut s, 64)? != b"ZTC4 OK" {
+                        if recv(&mut s, 64)? != b"ZTC5 OK" {
                             return Err(io::ErrorKind::PermissionDenied.into());
                         }
                     }
